@@ -1,0 +1,27 @@
+# Targets for macOS and Linux; on Windows, run the uv commands in README.md.
+PY := nice .venv/bin/python -B
+RUFF := .venv/bin/ruff
+
+.PHONY: data check format reproduce example-summary
+
+.venv/bin/python:
+	@echo "make: no .venv/bin/python; run uv sync first (on Windows, use the uv commands in README.md)" && exit 1
+
+# Downloads every input pinned in config.INPUTS that data/ lacks.
+data: .venv/bin/python
+	$(PY) -m {{ package }}.data
+
+check: .venv/bin/python
+	$(RUFF) check .
+	$(RUFF) format --check .
+	$(PY) -m pytest -q -p no:cacheprovider
+
+format: .venv/bin/python
+	$(RUFF) format .
+	$(RUFF) check --fix .
+
+reproduce: .venv/bin/python
+	$(PY) -m {{ package }}.reproduce
+
+example-summary: data
+	$(PY) -m {{ package }}.example.summary

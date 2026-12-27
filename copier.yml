@@ -1,0 +1,76 @@
+# Copier template for a reproducible ML research project; start one with
+#   uvx copier copy gh:IvanDobrovolsky/ml-research-starter my-project
+# reserved_names.yml comes first, so that the package question's validator can read it.
+!include reserved_names.yml
+---
+_min_copier_version: "9.0.0"
+_subdirectory: template
+_templates_suffix: .jinja
+_answers_file: .copier-answers.yml
+_message_after_copy: |
+  Created {{ project_name }}{% if project_name[-1:] not in '.?!' %}.{% endif %} Next:
+
+    cd "{{ _copier_conf.dst_path }}"
+    git init -b main
+    uv sync          # installs Python {{ python_version }} and the packages, writes uv.lock
+    make check       # lint, formatting and tests
+    make reproduce   # downloads the pinned inputs, recomputes results/ and compares
+
+  On Windows the Makefile does not work; run instead:
+
+    uv run ruff check .
+    uv run ruff format --check .
+    uv run python -m pytest -q -p no:cacheprovider
+    uv run python -m {{ package }}.reproduce
+
+project_name:
+  type: str
+  help: Project title, used as the README heading
+  validator: >-
+    {% if not project_name.strip() %}Give a title{% elif project_name != project_name.strip() %}Remove the spaces at
+    either end{% endif %}
+
+package:
+  type: str
+  help: >-
+    Python package name: 1 to 30 lowercase ASCII letters, digits and underscores, starting with a letter and ending
+    with a letter or digit
+  default: "{{ project_name | lower | truncate(30, false, '', 0) | regex_replace('[^a-z0-9]+', '_') | regex_replace('^[0-9_]+|_+$', '') }}"
+  validator: >-
+    {% if not package | regex_search('^[a-z]([a-z0-9_]{0,28}[a-z0-9])?$') %}Use 1 to 30 lowercase ASCII letters,
+    digits and underscores, starting with a letter and ending with a letter or digit, such as my_study{% elif package
+    in reserved_names %}{{ package }} is already a Python keyword, built-in or standard-library module, a package the
+    project installs, or a name in the project's own files; choose another{% endif %}
+
+description:
+  type: str
+  help: One sentence on what the project studies
+  default: ""
+
+author:
+  type: str
+  help: Copyright holder for LICENSE (NOTICE with Apache-2.0); also the citation author until you list people in CITATION.cff
+  default: "the {{ project_name }} authors"
+
+python_version:
+  type: str
+  help: Exact Python version; uv downloads it when missing
+  default: "3.12.14"
+  validator: "{% if not python_version | regex_search('^3[.]1[0-9][.][0-9]+$') %}Use 3.minor.patch from 3.10 on, such as 3.12.14{% endif %}"
+
+license:
+  type: str
+  help: License for the code and docs (everything outside results/)
+  choices: [MIT, Apache-2.0, BSD-3-Clause]
+  default: MIT
+
+data_license:
+  type: str
+  help: License for the files in results/
+  choices: [CC-BY-4.0, CC0-1.0]
+  default: CC-BY-4.0
+
+year:
+  type: str
+  help: Copyright year
+  default: "{{ '%Y' | strftime }}"

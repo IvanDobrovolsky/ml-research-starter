@@ -1,0 +1,83 @@
+# Guidelines for AI coding agents
+
+{{ project_name }}{% if description %}: {{ description }}{% endif %}{% if (description or project_name)[-1:] not in '.?!' %}.{% endif %}
+
+`docs/overview.md`, the study plan, sets the questions, the steps and their rules; read it first. Run `uv sync`,
+`make check` and `make reproduce` from the repo root; on Windows, where the Makefile does not work, run the uv
+commands in the README.
+
+## Layout
+
+- `{{ package }}/`: one package. Its root holds the code and settings more than one step uses (`config.py`, `data.py`,
+  `log.py`) and `reproduce.py`; one subpackage per step, in the order the data flows. A step imports only the root
+  and earlier steps.
+- `results/`: every step's small final outputs, named `<step>_<what>`, figures included.
+- `tests/`; `docs/overview.md` (the study plan, deviations and notes), `docs/references.bib` and `docs/ai-use.md`.
+- `data/` (downloaded inputs) and `runs/` (run outputs) are git-ignored.
+
+## Rules
+
+- **Ask first** before anything that spends money, leaves the machine or is hard to undo: API runs, GPU jobs, cloud
+  resources, installs, deleting files, pushing.
+- **Paid runs** have their cap set outside the code, as the provider's credit limit, before they start. Every call
+  attempt is logged under `runs/`.
+- **Keys** come only from files outside the repo, whose paths are set in `config.py` (`<SERVICE>_KEY_FILE`), never
+  from environment variables or the code. Never read, print or log a key.
+- **Git:** commit or push only when a team member asks; never rewrite published history. No attribution trailers
+  ("Co-Authored-By", "Generated with").
+- **No training or model-weight downloads on a laptop:** only short CPU checks there; GPU work runs on a GPU host or
+  cluster. Check for leftover processes after a long task.
+- **Record AI-assisted work** in `docs/ai-use.md`: the date, the request, what the agent did and who checked it.
+
+## Research integrity
+
+Agents help with code, data, analysis and checking. The scientific work and the writing are the team's. Agents must
+not:
+- write manuscript text: no paragraphs, sections, abstract, captions or replies to reviewers. They may give an outline
+  of headings, tables of numbers with their sources, and comments on a draft that point to a problem without
+  rewriting it;
+- fabricate or alter data, results, quotes or citations, or present a number, quote or reference they have not
+  checked;
+- change an analysis after seeing results to get a better number; `docs/overview.md` is fixed before results, and any
+  change is reported as a deviation;
+- drop or hide failed runs, errors or unfavourable results;
+- present others' ideas or text without attribution.
+
+When a request crosses one of these lines, the agent declines and offers what it can do instead.
+
+## Code
+
+- uv only: `uv add` (`--dev` for tools); commit `uv.lock` with `pyproject.toml`. `.python-version` fixes Python.
+- [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html) via ruff with 120-character lines.
+  `make check` also enforces at most 500 lines per file and short, simple functions. The only import aliases are
+  `import numpy as np` and `import pandas as pd`; never alias the repo's own modules.
+- Flat scripts, one job each, named for the job, run as modules, each with a `make <step>-<script>` target. Settings
+  live in the step's `config.py`; a script may take one command-line argument that picks a configuration defined there.
+- Simple and robust: checks only at real boundaries that protect data or money, few branches, few constants (inline a
+  value used once and never tuned). Every `main()` reads as a short list of well-named steps. Every Python file starts
+  with a one-line docstring, and every workflow with a one-line comment, that says plainly what it does.
+- Code and settings used by more than one step live in the package root; code for one step stays in its folder. Never
+  copy code between steps. A module needing both configs imports `{{ package }}.config` by full name; the others
+  use `from {{ package }} import config`.
+- Inputs are pinned in `config.INPUTS`: a file name, a URL at a fixed revision and the file's SHA-256 in lowercase
+  hex. `make data` downloads each missing one to `data/<first 12 digits of the SHA-256>/<name>`, so a changed pin is a
+  new file; `make reproduce` runs it first.
+- Output goes through `logging`: `logger = logging.getLogger(__name__)` with `%s` arguments, and each script calls
+  `{{ package }}.log.setup()` at its entry point. Ruff bans `print`.
+- One-line docstrings; comments only for a non-obvious why. Type hints everywhere, no `typing.Any`.
+- Small final outputs are CSV or JSON in `results/`, written by the script that computes them
+  (`json.dumps(obj, indent=1, ensure_ascii=False) + "\n"` or `DataFrame.to_csv(index=False, lineterminator="\n")`).
+  Each such script has an `outputs()` that `reproduce.py` lists; `make reproduce` recomputes them and fails if any
+  differs from its file or anything in `results/` has no script. Figures are PDFs, `results/<step>_<what>.pdf`, saved
+  with no creation date (`metadata={"CreationDate": None}`) so they compare byte for byte too.
+- Seeds are fixed in `config.py`. On GPU, turn on deterministic algorithms and measure what nondeterminism remains.
+- New logic gets a test. Tests block the network (any host but 127.0.0.1 and ::1; Unix sockets pass), skip with
+  `needs_data` (in `tests/conftest.py`) when a pinned input is missing, and the suite stays under a minute.
+
+## Writing and evidence
+
+- Plain, short sentences; tables or lists to compare things; no filler.
+- Every number has a source. Label claims **[verified]** (recomputed, or read in the source) or **[agent-reported]**.
+- Quote papers verbatim from the full text, not from summaries.
+- Before claiming that a method or result is new, search adjacent fields too.
+- Brainstorm each step's rules and review them adversarially before the step runs; record them in `docs/overview.md`.

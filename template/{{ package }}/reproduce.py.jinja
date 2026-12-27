@@ -1,0 +1,40 @@
+"""Download the pinned inputs, recompute every results file in memory and compare each with its file."""
+
+import logging
+import sys
+from pathlib import Path
+
+from {{ package }} import config, data, log
+from {{ package }}.example import summary
+
+logger = logging.getLogger(__name__)
+
+STEPS = (summary,)
+
+
+def state_of(path: Path, expected: bytes) -> str:
+    """Return whether a results file holds the bytes its script computes: same, differs or missing."""
+    if not path.exists():
+        return "missing"
+    return "same" if path.read_bytes() == expected else "differs"
+
+
+def compare(files: dict[Path, str | bytes]) -> dict[Path, str]:
+    """Return the state of every results file; any other file or folder in results/ has no script."""
+    states = {path: state_of(path, x.encode("utf-8") if isinstance(x, str) else x) for path, x in files.items()}
+    listed = config.RESULTS.iterdir() if config.RESULTS.is_dir() else ()
+    return states | {p: "no script" for p in listed if p not in files and not p.name.startswith(".")}
+
+
+def main() -> int:
+    """Log [same], [differs], [missing] or [no script] for every results file; return 0 if all are the same."""
+    data.main()
+    states = compare({path: x for step in STEPS for path, x in step.outputs().items()})
+    for path, state in states.items():
+        logger.info("[%s] %s", state, path.relative_to(config.ROOT).as_posix())
+    return int(any(state != "same" for state in states.values()))
+
+
+if __name__ == "__main__":
+    log.setup()
+    sys.exit(main())

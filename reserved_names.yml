@@ -1,0 +1,42 @@
+# The names a new project's package may not take: Python's keywords, built-ins and standard-library modules (3.10 to
+# 3.14), the packages in a default project's uv.lock, and its folders, modules and the names in its code.
+# Written by reserved_names.py; copier.yml includes it.
+reserved_names:
+  type: yaml
+  when: false
+  default: [
+    abc, abs, address, aifc, aiter, all, and, anext, annotationlib, antigravity, any, argparse, args, array, as,
+    ascii, assert, ast, async, asynchat, asyncio, asyncore, atexit, audioop, await, base64, bdb, bin, binascii,
+    binhex, bisect, bool, break, breakpoint, builtins, bytearray, bytes, bz2, calendar, callable, caplog, cgi,
+    cgitb, chr, chunk, class, classmethod, client, cmath, cmd, code, codecs, codeop, collections, colorama,
+    colorsys, compare, compile, compileall, complex, compression, concurrent, config, configparser, conftest,
+    connect, connect_ex, connect_ex_remote, content, contextlib, contextvars, continue, copy, copyreg, copyright,
+    credits, crypt, csv, ctypes, curses, d, data, data_in_tmp, dataclasses, datetime, dateutil, dbm, decimal, def,
+    del, delattr, dict, difflib, digest, dir, dirs, dis, distutils, divmod, docs, doctest, elif, else, email,
+    encodings, ensurepip, enum, enumerate, errno, eval, except, exec, exit, expected, f, faulthandler, fcntl, fetch,
+    filecmp, fileinput, files, filter, finally, float, fnmatch, folder, for, format, found, fractions, from,
+    frozenset, ftplib, functools, gc, genericpath, getaddrinfo, getattr, getopt, getpass, gettext, glob, global,
+    globals, graphlib, grp, gzip, half, hasattr, hash, hashlib, heapq, help, hex, hmac, host, host_of, html, http,
+    id, idlelib, if, imaplib, imghdr, imp, import, importlib, in, iniconfig, input, inspect, int, io, ipaddress, is,
+    isinstance, issubclass, iter, itertools, json, keyword, kwargs, lambda, len, lib2to3, license, linecache, lines,
+    list, listed, locale, locals, log, logger, logging, logs, long, loop, lzma, mailbox, mailcap, main, map,
+    marshal, math, max, mean, memoryview, mimetypes, min, mmap, modulefinder, monkeypatch, msilib, msvcrt,
+    multiprocessing, n, name, needs_data, netrc, new, next, nis, nntplib, no_network, nonlocal, not, np, nt, ntpath,
+    nturl2path, numbers, numpy, object, oct, old, opcode, open, operator, optparse, or, ord, os, ossaudiodev, out,
+    outputs, p, packaging, pandas, part, pass, path, pathlib, pdb, pickle, pickletools, pin, pipes, pkgutil,
+    platform, plistlib, pluggy, poplib, posix, posixpath, pow, pprint, print, profile, property, pstats, pty, pwd,
+    py, py_compile, pyclbr, pydoc, pydoc_data, pyexpat, pygments, pytest, python_dateutil, python_files, queue,
+    quit, quopri, raise, random, range, re, reach, read, readline, refuse_remote, repr, reprlib, reproduce,
+    resource, response, results, return, reversed, rlcompleter, round, rounded, ruff, runpy, runs, sched, scores,
+    secrets, select, selectors, self, serve, server, set, setattr, setup, sha256, shelve, shlex, shutil, signal,
+    site, slice, smtpd, smtplib, sndhdr, sock, sock_connect, socket, socketserver, sorted, spwd, sqlite3,
+    sre_compile, sre_constants, sre_parse, ssl, stat, state, state_of, states, staticmethod, statistics, step, str,
+    string, stringprep, struct, subprocess, sum, summarize, summary, sunau, super, symtable, sys, sysconfig, syslog,
+    tabnanny, tarfile, telnetlib, tempfile, termios, test, test_code_size, test_data, test_example,
+    test_interval_holds_the_mean, test_loopback_and_asyncio_work, test_no_network, test_remote_hosts_are_refused,
+    test_reproduce, tests, text, textwrap, this, threading, time, timeit, tkinter, tmp_path, token, tokenize,
+    tomllib, trace, traceback, tracemalloc, try, tty, tuple, turtle, turtledemo, type, types, typing, tzdata,
+    unicodedata, unittest, url, urllib, uu, uuid, vars, venv, warnings, wave, weakref, webbrowser, while, winreg,
+    winsound, with, wsgiref, x, xdrlib, xml, xmlrpc, xxlimited, xxlimited_35, xxsubtype, yield, zip, zipapp,
+    zipfile, zipimport, zlib, zoneinfo
+  ]

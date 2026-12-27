@@ -1,0 +1,31 @@
+"""The reproduce check: same, differs, missing and no-script results files."""
+
+from conftest import needs_data
+
+from {{ package }} import config, reproduce
+
+
+def test_compare_gives_each_file_its_state(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "RESULTS", tmp_path)
+    for name, content in {"same.json": b"1\n", "differs.json": b"2\n", "stray.json": b"3\n", ".gitkeep": b""}.items():
+        (tmp_path / name).write_bytes(content)
+    (tmp_path / "folder").mkdir()
+    files = {tmp_path / "same.json": "1\n", tmp_path / "differs.json": "9\n", tmp_path / "missing.json": "4\n"}
+    expected = {
+        "same.json": "same",
+        "differs.json": "differs",
+        "missing.json": "missing",
+        "stray.json": "no script",
+        "folder": "no script",
+    }
+    assert reproduce.compare(files) == {tmp_path / name: state for name, state in expected.items()}
+
+
+def test_compare_without_a_results_folder(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "RESULTS", tmp_path / "results")
+    assert reproduce.compare({tmp_path / "results" / "a.json": "1\n"}) == {tmp_path / "results" / "a.json": "missing"}
+
+
+@needs_data
+def test_every_results_file_matches_its_script():
+    assert reproduce.main() == 0

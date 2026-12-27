@@ -1,0 +1,41 @@
+"""Write the example scores' mean and its 95% interval to results/example_summary.json."""
+
+import json
+import logging
+from pathlib import Path
+
+import numpy as np
+
+import {{ package }}.config
+import {{ package }}.log
+from {{ package }}.example import config
+
+logger = logging.getLogger(__name__)
+
+OUT = {{ package }}.config.RESULTS / "example_summary.json"
+
+
+def summarize(scores: np.ndarray) -> dict[str, float | int]:
+    """Return the number of scores, their mean and a 95% interval from the standard error."""
+    mean = scores.mean()
+    half = 1.96 * scores.std(ddof=1) / np.sqrt(scores.size)
+    rounded = {name: round(float(x), 4) for name, x in {"mean": mean, "low": mean - half, "high": mean + half}.items()}
+    return {"n": int(scores.size)} | rounded
+
+
+def outputs() -> dict[Path, str]:
+    """Return the text of the results file this step writes, keyed by its path."""
+    return {OUT: json.dumps(summarize(np.array(config.SCORES)), indent=1, ensure_ascii=False) + "\n"}
+
+
+def main() -> None:
+    """Write the step's results file."""
+    for path, text in outputs().items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8", newline="\n")
+        logger.info("wrote %s", path.name)
+
+
+if __name__ == "__main__":
+    {{ package }}.log.setup()
+    main()

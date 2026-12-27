@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: If you use this work, please cite it as below.
+type: software
+title: "{{ project_name | replace('\\', '\\\\') | replace('"', '\\"') }}"
+# Replace this entry with one per person: family-names, given-names and, if any, orcid.
+authors:
+  - name: "{{ author | replace('\\', '\\\\') | replace('"', '\\"') }}"
+license: {{ license }}

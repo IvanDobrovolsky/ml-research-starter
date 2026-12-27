@@ -1,0 +1,54 @@
+# Render the template and check the projects it makes on Ubuntu, macOS and Windows, and check its package names.
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  render:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Keep line endings as committed
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Render with the defaults, and with Apache-2.0, CC0 and a long title with quotes and a backslash
+        run: |
+          uvx copier copy --defaults --vcs-ref HEAD --data project_name="Demo study" . ../starter-demo
+          uvx copier copy --defaults --vcs-ref HEAD --data license=Apache-2.0 --data data_license=CC0-1.0 \
+            --data 'project_name=Calibrating "reward" models under a\b shift?' . ../starter-variant
+      - name: Check and reproduce with make
+        if: runner.os != 'Windows'
+        run: |
+          for project in ../starter-demo ../starter-variant; do
+            (cd "$project" && uv sync && make check && make reproduce) || exit 1
+          done
+      - name: Check and reproduce with uv (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          for project in ../starter-demo ../starter-variant; do
+            (cd "$project" && package=$(sed -n 's/^package: //p' .copier-answers.yml) && uv sync && uv run ruff check . \
+              && uv run ruff format --check . && uv run python -m pytest -q -p no:cacheprovider \
+              && uv run python -m "$package.reproduce") || exit 1
+          done
+      - name: Refuse package names that would break a project
+        if: runner.os == 'Linux'
+        run: |
+          for name in Demo _demo demo_ abcdefghijklmnopqrstuvwxyz_abcd class json test config summary list pin pluggy test_data; do
+            out=$(uvx copier copy --defaults --vcs-ref HEAD --data project_name=X --data package=$name . ../refused 2>&1) \
+              && { echo "accepted $name"; exit 1; }
+            grep -q "Validation error for question 'package'" <<<"$out" || { echo "$out"; exit 1; }
+          done
+      - name: Check that reserved_names.yml is current
+        if: runner.os == 'Linux'
+        run: uv run --project ../starter-demo python reserved_names.py ../starter-demo && git diff --exit-code reserved_names.yml

@@ -1,0 +1,23 @@
+"""The example step's summary and its results file."""
+
+import json
+
+import numpy as np
+
+from {{ package }}.example import summary
+
+
+def test_constant_scores_give_a_zero_width_interval():
+    assert summary.summarize(np.full(5, 0.5)) == {"n": 5, "mean": 0.5, "low": 0.5, "high": 0.5}
+
+
+def test_interval_holds_the_mean():
+    found = summary.summarize(np.array([0.2, 0.4, 0.6, 0.8]))
+    assert found["low"] < found["mean"] == 0.5 < found["high"]
+
+
+def test_main_writes_the_results_file(tmp_path, monkeypatch, logs):
+    monkeypatch.setattr(summary, "OUT", tmp_path / "example_summary.json")
+    summary.main()
+    assert json.loads(summary.OUT.read_text(encoding="utf-8"))["n"] == 20
+    assert logs() == ["wrote example_summary.json"]

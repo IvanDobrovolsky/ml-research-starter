@@ -1,0 +1,49 @@
+"""Downloading the pinned inputs: the SHA-256 check, a folder per pin, and the pins' format."""
+
+import hashlib
+import re
+
+import pytest
+
+from {{ package }} import config, data
+
+
+@pytest.fixture(autouse=True)
+def data_in_tmp(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DATA", tmp_path / "data")
+
+
+def serve(tmp_path, content):
+    """Write content to a file in tmp_path; return its file: URL and SHA-256."""
+    sha256 = hashlib.sha256(content).hexdigest()
+    (tmp_path / sha256).write_bytes(content)
+    return (tmp_path / sha256).as_uri(), sha256
+
+
+def test_fetch_keeps_a_file_whose_hash_matches(tmp_path, logs):
+    pin = config.Input("input.csv", *serve(tmp_path, b"a,b\n1,2\n"))
+    data.fetch(pin)
+    assert pin.path.read_bytes() == b"a,b\n1,2\n"
+    assert logs() == ["downloaded input.csv"]
+
+
+def test_fetch_refuses_a_file_whose_hash_differs(tmp_path):
+    url, _ = serve(tmp_path, b"a,b\n")
+    pin = config.Input("input.csv", url, "0" * 64)
+    with pytest.raises(ValueError, match="not the pinned"):
+        data.fetch(pin)
+    assert not list(pin.path.parent.iterdir())
+
+
+def test_a_changed_pin_downloads_again_and_a_present_input_is_kept(tmp_path, monkeypatch):
+    old = config.Input("input.csv", *serve(tmp_path, b"v1\n"))
+    new = config.Input("input.csv", *serve(tmp_path, b"v2\n"))
+    monkeypatch.setattr(config, "INPUTS", (old,))
+    data.main()
+    monkeypatch.setattr(config, "INPUTS", (old._replace(url="file:///no/such/file"), new))
+    data.main()
+    assert (old.path.read_bytes(), new.path.read_bytes()) == (b"v1\n", b"v2\n")
+
+
+def test_every_pin_is_a_lowercase_sha256():
+    assert all(re.fullmatch("[0-9a-f]{64}", pin.sha256) for pin in config.INPUTS)

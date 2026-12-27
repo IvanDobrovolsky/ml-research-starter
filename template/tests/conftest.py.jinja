@@ -1,0 +1,72 @@
+"""Shared test setup: the network blocked, the repo's log lines captured, and a marker for tests that need data."""
+
+import asyncio.proactor_events
+import logging
+import socket
+
+import pytest
+
+from {{ package }} import config, log
+
+LOOPBACK = ("127.0.0.1", "::1")
+REAL_GETADDRINFO = socket.getaddrinfo
+REAL_CONNECT = socket.socket.connect
+REAL_CONNECT_EX = socket.socket.connect_ex
+REAL_SOCK_CONNECT = asyncio.proactor_events.BaseProactorEventLoop.sock_connect
+
+
+def refuse_remote(host):
+    """Raise unless host is 127.0.0.1, ::1 or None, as for a Unix socket or a lookup of the machine's own address."""
+    if host is not None and host not in LOOPBACK:
+        raise AssertionError(f"a test tried to reach {host}")
+
+
+def host_of(address):
+    return address[0] if isinstance(address, tuple) else None
+
+
+def getaddrinfo(host, *args, **kwargs):
+    refuse_remote(host)
+    return REAL_GETADDRINFO(host, *args, **kwargs)
+
+
+def connect(sock, address):
+    refuse_remote(host_of(address))
+    return REAL_CONNECT(sock, address)
+
+
+def connect_ex(sock, address):
+    refuse_remote(host_of(address))
+    return REAL_CONNECT_EX(sock, address)
+
+
+def sock_connect(loop, sock, address):
+    refuse_remote(host_of(address))
+    return REAL_SOCK_CONNECT(loop, sock, address)
+
+
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch):
+    """Refuse name lookups and connections to any host but 127.0.0.1 and ::1 in every test; Unix sockets pass."""
+    monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
+    monkeypatch.setattr(socket.socket, "connect", connect)
+    monkeypatch.setattr(socket.socket, "connect_ex", connect_ex)
+    # On Windows, asyncio connects through the proactor, not socket.connect.
+    monkeypatch.setattr(asyncio.proactor_events.BaseProactorEventLoop, "sock_connect", sock_connect)
+
+
+@pytest.fixture(autouse=True)
+def logs(caplog):
+    """Capture the repo's INFO log lines in every test; return a function giving the lines logged since its last call."""
+    for name in log.OURS:
+        caplog.set_level(logging.INFO, logger=name)
+
+    def read():
+        lines = list(caplog.messages)
+        caplog.clear()
+        return lines
+
+    return read
+
+
+needs_data = pytest.mark.skipif(not all(pin.path.exists() for pin in config.INPUTS), reason="pinned data not present")

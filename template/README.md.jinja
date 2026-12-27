@@ -1,0 +1,67 @@
+# {{ project_name }}
+{% if description %}
+{{ description }}
+{% endif %}
+[Study plan](docs/overview.md) · [References](docs/references.bib)
+
+## Setup and results
+
+Requires [uv](https://docs.astral.sh/uv/). It installs Python {{ python_version }} and the exact package versions in
+`uv.lock`.
+
+```bash
+uv sync
+```
+
+Download the pinned inputs, recompute every file in `results/` and compare it with the committed one:
+
+```bash
+make reproduce
+```
+
+The Makefile is for macOS and Linux. On Windows, run the same checks with uv:
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+uv run python -m pytest -q -p no:cacheprovider
+uv run python -m {{ package }}.reproduce
+```
+
+For any other target, run its lines in the Makefile with `uv run python` for `$(PY)` and `uv run ruff` for `$(RUFF)`.
+
+## Project structure
+
+- [`{{ package }}/`]({{ package }}/): shared code and settings; one subpackage per step
+  - [`example/`]({{ package }}/example/): a sample step. To replace it, delete it, `tests/test_example.py` and
+    `results/example_summary.json`, and remove it from `reproduce.py` (its import and `STEPS`), the Makefile (the
+    `example-summary` target), `docs/overview.md` and this README.
+- [`results/`](results/): each step's small final outputs
+- [`tests/`](tests/): tests, with the network blocked
+- [`docs/`](docs/): study plan, references and AI-use log
+- `data/`: downloaded inputs (git-ignored)
+- `runs/`: run outputs (git-ignored)
+
+## Styleguide and tests
+
+[Google Python Style Guide](https://google.github.io/styleguide/pyguide.html), checked by
+[ruff](https://docs.astral.sh/ruff/).
+
+Lint, check the formatting and run the tests:
+
+```bash
+make check
+```
+
+Reformat and apply linting fixes:
+
+```bash
+make format
+```
+
+## License
+
+Files in `results/`:
+{% if data_license == "CC-BY-4.0" %}[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/){% else %}[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/){% endif %}.
+The rest of this repository: {{ license }} ([LICENSE](LICENSE)). Inputs keep their own licenses (see
+[docs/overview.md](docs/overview.md)). To cite this work, see [CITATION.cff](CITATION.cff).
