@@ -25,7 +25,7 @@ TEST_STDLIB = ("test", "xxlimited", "xxlimited_35", "xxsubtype")
 PACKAGE = re.compile(r"[a-z]([a-z0-9_]{0,28}[a-z0-9])?")
 HEADER = """\
 # The names a new project's package may not take: Python's keywords, built-ins and standard-library modules (3.10 to
-# 3.14), the packages in a default project's uv.lock, and its folders, modules and the names in its code.
+# 3.14), the packages a default project installs and their modules, and its folders, modules and the names in its code.
 # Written by reserved_names.py; copier.yml includes it.
 """
 

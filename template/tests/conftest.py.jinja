@@ -47,7 +47,7 @@ def sock_connect(loop, sock, address):
 
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch):
-    """Refuse name lookups and connections to any host but 127.0.0.1 and ::1 in every test; Unix sockets pass."""
+    """Refuse getaddrinfo lookups and connections to any host but 127.0.0.1 and ::1 in every test; Unix sockets pass."""
     monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
     monkeypatch.setattr(socket.socket, "connect", connect)
     monkeypatch.setattr(socket.socket, "connect_ex", connect_ex)
@@ -57,7 +57,7 @@ def no_network(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def logs(caplog):
-    """Capture the repo's INFO log lines in every test; return a function giving the lines logged since its last call."""
+    """Capture the repo's INFO log lines in each test; return a function giving the lines logged since its last call."""
     for name in log.OURS:
         caplog.set_level(logging.INFO, logger=name)
 

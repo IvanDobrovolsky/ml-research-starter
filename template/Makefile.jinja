@@ -7,7 +7,6 @@ RUFF := .venv/bin/ruff
 .venv/bin/python:
 	@echo "make: no .venv/bin/python; run uv sync first (on Windows, use the uv commands in README.md)" && exit 1
 
-# Downloads every input pinned in config.INPUTS that data/ lacks.
 data: .venv/bin/python
 	$(PY) -m {{ package }}.data
 
