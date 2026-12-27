@@ -20,8 +20,12 @@ jobs:
     steps:
       - name: Keep line endings as committed
         run: git config --global core.autocrlf false
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # Copier warns that a shallow clone can fail
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: false  # each run resolves the packages afresh, as a new project does
       - name: Render with the defaults, and with Apache-2.0, CC0 and a long title with quotes and a backslash
         run: |
           uvx copier copy --defaults --vcs-ref HEAD --data project_name="Demo study" . ../starter-demo
