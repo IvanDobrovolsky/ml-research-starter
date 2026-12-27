@@ -1,4 +1,4 @@
-# Render the template and check the projects it makes on Ubuntu, macOS and Windows, and check its package names.
+# Make, update and check projects with start.py on three systems and Python 3.10 to 3.14, and check package names.
 name: test
 
 on:
@@ -26,24 +26,24 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: false  # each run resolves the packages afresh, as a new project does
-      - name: Render with the defaults, and with Apache-2.0, CC0 and a long title with quotes and a backslash
+      - name: Make a project from the previous release, commit it, and update it to this commit
+        # Copier, not start.py, makes it: the old release's own checks may fail after a dependency release.
         run: |
-          uvx copier copy --defaults --vcs-ref HEAD --data project_name="Demo study" . ../starter-demo
-          uvx copier copy --defaults --vcs-ref HEAD --data license=Apache-2.0 --data data_license=CC0-1.0 \
-            --data 'project_name=Calibrating "reward" models under a\b shift?' . ../starter-variant
+          uvx copier copy --defaults --vcs-ref "$(git describe --tags --abbrev=0 HEAD^)" --data project_name="Demo study" \
+            "$PWD" ../starter-demo
+          git -C ../starter-demo init -q -b main
+          git -C ../starter-demo add -A
+          git -C ../starter-demo -c user.name=CI -c user.email=ci@example.com commit -qm Start
+          uv run start.py ../starter-demo --vcs-ref HEAD --defaults
+      - name: Make a project with Apache-2.0, CC0 and a long title with quotes and a backslash
+        run: |
+          uv run start.py ../starter-variant --vcs-ref HEAD --defaults --data license=Apache-2.0 \
+            --data data_license=CC0-1.0 --data 'project_name=Calibrating "reward" models under a\b shift?'
       - name: Check and reproduce with make
         if: runner.os != 'Windows'
         run: |
           for project in ../starter-demo ../starter-variant; do
-            (cd "$project" && uv sync && make check && make reproduce) || exit 1
-          done
-      - name: Check and reproduce with uv (Windows)
-        if: runner.os == 'Windows'
-        run: |
-          for project in ../starter-demo ../starter-variant; do
-            (cd "$project" && package=$(sed -n 's/^package: //p' .copier-answers.yml) && uv sync && uv run ruff check . \
-              && uv run ruff format --check . && uv run python -m pytest -q -p no:cacheprovider \
-              && uv run python -m "$package.reproduce") || exit 1
+            (cd "$project" && make check && make reproduce) || exit 1
           done
       - name: Refuse package names that would break a project
         if: runner.os == 'Linux'
@@ -56,3 +56,9 @@ jobs:
       - name: Check that reserved_names.yml is current
         if: runner.os == 'Linux'
         run: uv run --project ../starter-demo python reserved_names.py ../starter-demo && git diff --exit-code reserved_names.yml
+      - name: Make projects on Python 3.10, 3.11, 3.13 and 3.14
+        run: |
+          for version in 3.10.20 3.11.15 3.13.13 3.14.5; do
+            uv run start.py "../starter-$version" --vcs-ref HEAD --defaults --data project_name="Demo study" \
+              --data python_version="$version" || exit 1
+          done
